@@ -34,7 +34,11 @@ cp .env.example .env                  # optional: add GEMINI_API_KEY for Gemini 
 .venv/bin/uvicorn app.main:app --port 8000
 ```
 
-Open http://localhost:8000, drop a video (or put clips in `samples/` to get one-click "try a sample" buttons).
+Open http://localhost:8000 and drop a video. For one-click "try a sample" buttons, fetch the clips listed in [`samples/README.md`](samples/README.md) (the common sample, four more side-view sets and two deliberately bad clips):
+
+```bash
+.venv/bin/pip install yt-dlp && scripts/fetch_samples.sh
+```
 
 With Docker (this is what Hugging Face Spaces runs):
 
@@ -118,4 +122,8 @@ npm run build   # writes ../static
 .venv/bin/python scripts/analyze_video.py samples/common_sample.mp4 data/debug   # tracking only: annotated frames + hip plot
 ```
 
-**Deploy to Hugging Face Spaces.** A Space needs YAML front-matter at the top of its README (`sdk: docker`, `app_port: 7860`); it lives in [`deploy/README.hf.md`](deploy/README.hf.md) rather than here so GitHub does not render it as a table. `scripts/deploy_hf.sh <space-git-url>` pushes the repository with that README swapped in. Set `GEMINI_API_KEY` as a Space secret.
+## Hosting
+
+There is no public deployment: the plan was a free Hugging Face Docker Space, but Docker Spaces now require a paid PRO plan (the create call returns HTTP 402), and the other free tiers either lack the ~450 MB of RAM a 1080p clip needs or ask for a card. The local launch above is reproducible in five commands, and the Docker image runs the full flow (verified on the common sample inside the container).
+
+If a Space becomes available: the front-matter lives in [`deploy/README.hf.md`](deploy/README.hf.md), and after `hf auth login`, `.venv/bin/python scripts/deploy_hf.py <user>/<space> --secret GEMINI_API_KEY=...` creates the Space and uploads the working tree with that README swapped in.

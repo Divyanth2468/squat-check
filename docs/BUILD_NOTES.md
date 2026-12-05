@@ -22,7 +22,7 @@ Because measurements are cached, editing the skill and re-assessing takes under 
 | Page | React 19 + Vite + TypeScript, Tailwind v4, shadcn/ui (neutral theme, dark by default), lucide icons; built output committed in `static/` | Same design tokens as the team's admin panel; no Node needed to run the server |
 | Reps | Savitzky–Golay smoothed hip height + `scipy.signal.find_peaks` with prominence ≥ 40 % of travel | Robust to jitter; bottom is the peak, dwell is the band within 5 % of the bottom |
 | Wording | Gemini 3.5 Flash-Lite with Flash fallback, JSON schema output | Free tier; grounded by prompt and validated by code |
-| Serving | FastAPI + uvicorn, Docker on Hugging Face Spaces (free, 2 vCPU/16 GB) | Enough CPU for pose tracking; public URL |
+| Serving | FastAPI + uvicorn; Dockerfile verified end to end in a container | The plan was a free Hugging Face Docker Space; Docker Spaces turned out to need a paid PRO plan (HTTP 402 on create), so the submission is a reproducible local launch, as the brief allows |
 | Build | Claude Code (Claude Opus/Fable) in the terminal | Drafted every module; I inspected the output images and verdicts |
 
 ## Time spent
@@ -40,7 +40,7 @@ About **3 h 15 min** in total, against the 4–6 hour box. The agent session's o
 
 ## Costs
 
-- Build: no paid services. Gemini on the free tier, Hugging Face Spaces free tier, Claude Code under an existing subscription.
+- Build: no paid services. Gemini on the free tier, Claude Code under an existing subscription, no hosting (see Serving above).
 - Per video (8 s, 236 frames): ~9 s of CPU on an M-series laptop (pose ~6 s, bar ~2 s), expect roughly 2–3× that on the Space. One Gemini call of ~3 k input tokens: free tier, or about US$0.0003 at Flash-Lite list prices. Storage is temporary (the converted MP4, ~1 MB).
 
 ## Trade-offs
@@ -60,7 +60,7 @@ About **3 h 15 min** in total, against the 4–6 hour box. The agent session's o
 - Heel lift uses the heel's own median height in the video as the baseline; a video that starts mid-rep weakens it.
 - Head tilt stands in for gaze; glasses, hair or a cap can hide the ear/nose landmarks.
 - One person in frame. A spotter close behind the lifter can steal the pose.
-- Jobs disappear on restart; free Spaces sleep when idle (first request after sleep is slow).
+- Jobs disappear on restart. No public URL: free Docker hosting with the ~450 MB of RAM a 1080p clip needs was not available without a card or a paid plan at submission time.
 - Free-tier Gemini returns 503/429 under load; the app then shows template wording and says so.
 - **Known failure:** in a close-up, angled clip where the plates fill the frame and the lifter wears a red shirt, the detector locks onto the shirt as a "coloured plate" and reports it as observed (`docs/evidence/known_failure_shirt_as_plate.png`). The ring-isolation and offset-consistency tests did not catch it because the shirt is disc-like at the shoulder and moves with the shoulder. The clip is kept out of the samples; the fix would be a learned plate detector or a user-confirmed plate click.
 - Bar-over-midfoot fails on most real-world clips at the ±0.25 foot-length tolerance. The value is always shown; whether the tolerance is fair is a conversation to have with the document, not something the app decides.
