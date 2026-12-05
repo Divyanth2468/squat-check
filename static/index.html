@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Squat Check</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <h1>Squat Check</h1>
+    <p class="tagline">Upload a side-view video of your barbell squats. Every repetition is measured and checked against the reference document, rule by rule, with the evidence shown on the video.</p>
+  </div>
+</header>
+
+<main class="wrap">
+  <section id="upload-section" class="card">
+    <h2>1. Upload your set</h2>
+    <div class="columns">
+      <div>
+        <div id="dropzone" class="dropzone" tabindex="0">
+          <input type="file" id="file" accept="video/*,.mp4,.mov,.m4v,.webm,.avi,.mkv" hidden>
+          <p class="drop-title">Drop a video here or <button type="button" class="link" id="browse">choose a file</button></p>
+          <p id="file-name" class="muted"></p>
+        </div>
+        <button id="analyse" class="primary" disabled>Analyse</button>
+        <div id="samples" class="samples" hidden><span class="muted small">Or try a sample:</span></div>
+        <div id="progress" class="progress" hidden>
+          <ol class="stages">
+            <li data-stage="uploading">Uploading</li>
+            <li data-stage="transcoding">Converting</li>
+            <li data-stage="tracking">Tracking</li>
+            <li data-stage="assessing">Assessing</li>
+            <li data-stage="done">Done</li>
+          </ol>
+          <progress id="bar" value="0" max="1"></progress>
+          <p id="progress-message" class="muted"></p>
+        </div>
+        <div id="error" class="error" hidden></div>
+      </div>
+      <aside id="requirements" class="requirements">
+        <h3>What the app accepts</h3>
+        <p id="req-formats"></p>
+        <h3>How to film</h3>
+        <ul id="req-recording"></ul>
+      </aside>
+    </div>
+  </section>
+
+  <section id="results" hidden>
+    <section class="card">
+      <h2>2. Your result</h2>
+      <div id="headline" class="headline"></div>
+      <p id="summary-text" class="summary"></p>
+      <p class="muted small">Wording: <span id="summary-source"></span>. Verdicts are computed from the measurements, never by the language model.</p>
+      <div id="priorities"></div>
+      <div id="warnings" class="warnings"></div>
+    </section>
+
+    <div class="columns results-grid">
+      <section class="card video-card">
+        <h2>3. Evidence</h2>
+        <div class="player">
+          <video id="video" playsinline controls></video>
+          <canvas id="overlay"></canvas>
+        </div>
+        <div class="toggles">
+          <label><input type="checkbox" id="show-skeleton" checked> Landmarks</label>
+          <label><input type="checkbox" id="show-bar" checked> Bar path</label>
+          <label><input type="checkbox" id="show-midfoot" checked> Midfoot line</label>
+          <label><input type="checkbox" id="show-angle" checked> Back angle</label>
+        </div>
+        <div id="rep-buttons" class="rep-buttons"></div>
+        <p class="legend"><span class="dot observed"></span> observed landmark <span class="dot estimated"></span> low-confidence (estimated) <span class="dot bar"></span> bar centre, observed <span class="dot bar-est"></span> bar, estimated from the shoulder</p>
+        <p id="tracking-note" class="muted small"></p>
+      </section>
+
+      <section class="card findings-card">
+        <h2>4. Findings by repetition</h2>
+        <div id="rep-tabs" class="tabs"></div>
+        <div id="findings"></div>
+        <h3>Not assessable from a side view</h3>
+        <div id="not-assessable"></div>
+      </section>
+    </div>
+
+    <section class="card">
+      <details>
+        <summary><h2>5. The skill: rules taken from the document</h2></summary>
+        <p class="muted">The rules below drive the assessment. Each one cites its reference pages. Thresholds marked <em>app assumption</em> are ours, because the document gives no number there; those marked <em>document</em> come from the text. Edit the YAML and re-assess to see the effect on this video without re-running tracking.</p>
+        <h3>App assumptions in use</h3>
+        <ul id="assumptions"></ul>
+        <textarea id="skill-text" spellcheck="false"></textarea>
+        <div class="row">
+          <button id="reassess" class="primary">Re-assess with this skill</button>
+          <button id="reset-skill">Reset to the saved skill</button>
+          <span id="skill-status" class="muted"></span>
+        </div>
+      </details>
+    </section>
+
+    <section class="card muted small">
+      <h3>What is automatic, and what is not</h3>
+      <ul>
+        <li>Body landmarks: MediaPipe Pose, per frame. Points below the confidence floor are drawn amber and reported as estimates.</li>
+        <li>Bar: the largest solid dark disc near the shoulder (the plate), followed frame to frame. Coloured bumper plates are not detected; the app then estimates the bar from the wrist and says so.</li>
+        <li>Repetitions: found from the hip trajectory. Depth, angles and distances use landmark proxies; the findings say when a proxy cannot settle a rule.</li>
+        <li>Verdicts: the rules engine. Wording: Gemini, or templates when it is unavailable. Nothing is mocked; one process does the whole flow on your upload.</li>
+      </ul>
+      <p><a id="measurements-link" href="#" target="_blank">Raw measurements (JSON)</a> · <a id="result-link" href="#" target="_blank">Raw result (JSON)</a></p>
+    </section>
+  </section>
+</main>
+<script src="/app.js"></script>
+</body>
+</html>

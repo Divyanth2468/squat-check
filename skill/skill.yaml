@@ -1,0 +1,345 @@
+# Squat assessment skill, derived from the reference document "The Squat"
+# (reference pages 1-35 = pages 4-38 of the combined assignment PDF).
+#
+# The rules engine (app/assessment.py) reads this file on every assessment, so a
+# rule can be changed, re-weighted or disabled without touching the application.
+#
+# Every rule carries:
+#   sources        - page numbers and short quotes the rule is taken from
+#   assessable     - observed   : measured directly from tracked landmarks
+#                    estimated  : measured through a proxy landmark; margins apply
+#                    no         : cannot be judged from a side-view video
+#   measurement    - which measurement from app/analysis.py the rule reads
+#   parameters     - thresholds. "basis: document" means the number is in the
+#                    text; "basis: app_assumption" means the document gives no
+#                    number and the value is ours. The interface shows which.
+#   feedback       - wording grounded in the document; the LLM may rephrase but
+#                    must keep the rule id and page citation.
+
+version: 1
+document:
+  title: "The Squat"
+  pages: "reference pages 1-35 (combined PDF pages 4-38)"
+  preferred_form: "low-bar back squat (ref p13, Fig 2-8 A)"
+
+units:
+  back_angle: "degrees between the shoulder-hip line and the floor; 90 = vertical, 0 = horizontal"
+  foot_lengths: "horizontal distances divided by the heel-to-toe length seen in the video"
+  torso_lengths: "vertical distances divided by the shoulder-to-hip length seen in the video"
+
+rules:
+  - id: depth
+    title: Depth below parallel
+    enabled: true
+    phase: bottom
+    assessable: estimated
+    sources:
+      - page: 2
+        quote: "The top of the patella (A) and the hip joint, as identified by the apex in the crease of the shorts (B). The B side of the plane formed by these two points must drop below parallel with the ground."
+      - page: 15
+        quote: "Correctly is deep, with hips dropping below level with the top of the patellas (see Figure 2-1)."
+      - page: 19
+        quote: "If it's too heavy to squat below parallel, it's too heavy to have on your back."
+      - page: 35
+        quote: "Depth: You're probably going to squat to a position above parallel."
+    measurement:
+      name: hip_below_knee_top
+      description: "At the bottom of the rep, how far the hip joint is below the top of the knee, in foot lengths. Positive = below."
+      proxies: "MediaPipe's hip landmark is the hip joint centre, a little above the crease the document uses; its knee landmark is the joint centre, below the top of the patella. So a hip landmark at or below the knee landmark is certainly below parallel, while a hip landmark slightly above it may still be below parallel by the document's definition. The band between the two thresholds is reported as 'cannot assess'."
+    parameters:
+      meets_if_at_least: { value: 0.0, basis: app_assumption, note: "hip joint centre at or below the knee joint centre: certainly below the document's plane" }
+      fails_if_below: { value: -0.3, basis: app_assumption, note: "hip joint centre more than ~0.3 foot lengths above the knee centre: above parallel even allowing for the crease/patella offsets" }
+    feedback:
+      meets: "The hip joint dropped below the top of the knee at the bottom, which is the document's definition of a full squat (ref p2, p15)."
+      does_not_meet: "The hip joint stayed above the top of the knee at the bottom. The document calls anything above this a partial squat and says the fix is usually knees out, toes out and committing to depth (ref p15, p33, p35)."
+      cannot_assess: "Depth is borderline for this rep: the hip joint sat close to knee level, within the margin the landmark proxies cannot resolve. Film with the hip crease and kneecap clearly visible, or have a coach confirm depth (ref p33)."
+
+  - id: bar_over_midfoot
+    title: Bar stays over the middle of the foot
+    enabled: true
+    phase: whole_rep
+    assessable: observed
+    sources:
+      - page: 8
+        quote: "the lifter/barbell system will be in balance when it is directly over the middle of the foot ... Very simply, the midfoot is exactly halfway between either end of the sole of the shoe."
+      - page: 11
+        quote: "\"good technique\" in barbell training is easily and understandably defined as the ability of the lifter to keep the bar vertically aligned with the balance point."
+      - page: 6
+        quote: "a straight vertical line is also the most efficient bar path for a barbell moving through space"
+      - page: 32
+        quote: "Flopping forward allows the bar to drop forward of the midfoot."
+    measurement:
+      name: bar_offset_from_midfoot
+      description: "Horizontal distance from the bar centre to the midfoot, in foot lengths, per frame. Positive = forward of midfoot (towards the toes). The rule reads the largest forward and backward excursion in the rep."
+      proxies: "The bar centre is the tracked plate centre; if the plate could not be tracked the wrist position is used and marked as an estimate. Midfoot = halfway between heel and toe landmarks."
+    parameters:
+      meets_if_abs_offset_at_most: { value: 0.25, basis: app_assumption, note: "keeps the bar within the middle half of the foot; the document gives no tolerance and notes that at light weights the bar may sit forward of midfoot (ref p8)" }
+    feedback:
+      meets: "The bar stayed over the middle of the foot through the rep, the balance point the document defines (ref p8, p11)."
+      does_not_meet: "The bar drifted away from the midfoot. The document defines good technique as keeping the bar vertically aligned with the midfoot; a bar forward of it usually means the chest dropped or the knees went forward (ref p11, p32)."
+      cannot_assess: "The bar or the feet could not be tracked well enough in this rep to judge the bar path."
+
+  - id: back_angle_bottom
+    title: Back angle at the bottom is about 45 degrees, not vertical
+    enabled: true
+    phase: bottom
+    assessable: estimated
+    sources:
+      - page: 22
+        quote: "your back is inclined at about a 45-degree angle, not at all vertical. You may think it's vertical, but it won't be and it's not supposed to be."
+      - page: 22
+        quote: "the back is at an angle (about 45 degrees) that will place the bar over the middle of the foot."
+      - page: 33
+        quote: "Remember that the back angle will not be vertical at all; sit back, lean forward, and shove your knees out."
+      - page: 35
+        quote: "Back angle: Your back will (usually) be too vertical ... or your back will be too horizontal, due to your failure to keep your chest up."
+    measurement:
+      name: back_angle_at_bottom
+      description: "Angle between the shoulder-hip line and the floor at the bottom frame, in degrees."
+      proxies: "The shoulder-hip line stands in for the document's 'plane of the torso' (ref p11)."
+    parameters:
+      target: { value: 45, basis: document }
+      meets_if_within: { value: 15, basis: app_assumption, note: "'about 45 degrees' has no tolerance in the text" }
+      too_vertical_if_above: { value: 60, basis: app_assumption, note: "the top of the 'about 45' band" }
+      too_horizontal_if_below: { value: 30, basis: app_assumption, note: "the bottom of the 'about 45' band" }
+    feedback:
+      meets: "At the bottom the back was inclined close to the document's 'about 45 degrees' (ref p22)."
+      too_vertical: "At the bottom the back was much more upright than the document's 'about 45 degrees'. It says most people picture a vertical torso, and that a vertical back fails to load the hamstrings and pushes the knees forward (ref p17, p22, p33, p35)."
+      too_horizontal: "At the bottom the back was much flatter than the document's 'about 45 degrees'. It attributes this to failing to keep the chest up (ref p35)."
+      cannot_assess: "The shoulders or hips were not tracked reliably at the bottom, so the back angle cannot be judged."
+
+  - id: hip_drive
+    title: Hips drive straight up out of the bottom, chest does not lift first
+    enabled: true
+    phase: ascent
+    assessable: estimated
+    sources:
+      - page: 22
+        quote: "come up out of the bottom by driving your butt straight up in the air. Up, not forward."
+      - page: 23
+        quote: "Hip extension is the first part of the upward drive out of the bottom."
+      - page: 35
+        quote: "Hip drive: You will lift your chest instead of driving your hips up. This will kill your power out of the bottom by making your back angle too vertical."
+    measurement:
+      name: back_angle_change_early_ascent
+      description: "Change in back angle (degrees) between the bottom and the point where the hips have risen through the first third of the ascent. Positive = back became more vertical (chest lifted first)."
+      proxies: "Uses the same shoulder-hip line as the back angle rule."
+    parameters:
+      meets_if_change_at_most: { value: 10, basis: app_assumption, note: "the document describes the error qualitatively" }
+      fails_if_change_above: { value: 15, basis: app_assumption }
+    feedback:
+      meets: "Out of the bottom the hips rose without the back becoming more vertical first, which matches the document's 'drive your butt straight up' (ref p22, p23)."
+      does_not_meet: "Out of the bottom the back became more vertical before the hips had risen much, the 'lifting your chest instead of driving your hips up' error. The document's cue is to drive the hips straight up, not forward (ref p22, p35)."
+      cannot_assess: "The early part of the ascent was not tracked reliably, so hip drive cannot be judged."
+
+  - id: knees_slightly_forward_of_toes
+    title: Knees just a little in front of the toes at the bottom
+    enabled: true
+    phase: bottom
+    assessable: estimated
+    sources:
+      - page: 22
+        quote: "the hips are back, the knees are just a little forward of the toes"
+      - page: 22
+        quote: "your knees are just a little in front of your toes"
+      - page: 17
+        quote: "the low-bar squat form we will be using, which keeps the knees back and uses the hips as the primary mover of the load."
+    measurement:
+      name: knee_forward_of_toe
+      description: "Horizontal distance from the toe tip to the knee at the bottom, in foot lengths. Positive = knee in front of the toes."
+      proxies: "MediaPipe's foot-index landmark marks the toe; its knee landmark is the joint centre, not the front of the kneecap."
+    parameters:
+      meets_if_between: { min: -0.15, max: 0.45, basis: app_assumption, note: "'just a little' has no number in the text" }
+    feedback:
+      meets: "At the bottom the knees were only slightly in front of the toes, as the document describes (ref p22)."
+      does_not_meet: "At the bottom the knees travelled well past the toes. The document's form keeps the knees back, with the hips as the primary mover, and ties forward knees to a back angle that is too vertical (ref p17, p22)."
+      cannot_assess: "The knee or toe was not tracked reliably at the bottom, so knee travel cannot be judged."
+
+  - id: feet_flat
+    title: Feet stay flat on the floor
+    enabled: true
+    phase: whole_rep
+    assessable: estimated
+    sources:
+      - page: 22
+        quote: "Your feet are flat on the floor"
+      - page: 24
+        quote: "Assume the bottom position with knees out, toes out, and heels down."
+    measurement:
+      name: heel_rise
+      description: "How far the heel rises above its standing height during the rep, in foot lengths."
+      proxies: "Heel landmark against its own position in the standing frames of the same video."
+    parameters:
+      fails_if_rise_above: { value: 0.15, basis: app_assumption }
+    feedback:
+      meets: "The heels stayed down through the rep (ref p22, p24)."
+      does_not_meet: "A heel lifted during the rep. The document wants the feet flat and the heels down, with the weight balanced over the middle of the foot (ref p22, p24, p32)."
+      cannot_assess: "The heel was not tracked reliably, so heel lift cannot be judged."
+
+  - id: eye_gaze_down
+    title: Eyes look down at the floor a few feet ahead
+    enabled: true
+    phase: whole_rep
+    assessable: estimated
+    sources:
+      - page: 22
+        quote: "your eyes are looking down at the floor a few feet in front of you."
+      - page: 23
+        quote: "Looking up at the ceiling when squatting has so many detrimental effects on proper technique"
+      - page: 26
+        quote: "fix your eyes on a position on the floor 4 or 5 feet in front of you."
+      - page: 35
+        quote: "Eye gaze: You will fail to look down. This will kill your hip drive."
+    measurement:
+      name: head_tilt
+      description: "Angle of the ear-to-nose line against the floor, averaged over the rep, in degrees. Negative = nose below the ear (looking down), positive = looking up."
+      proxies: "Head tilt stands in for gaze; the eyes themselves are not tracked."
+    parameters:
+      meets_if_at_most: { value: 5, basis: app_assumption, note: "level or chin-down counts as looking down; the document gives no angle" }
+      fails_if_above: { value: 15, basis: app_assumption }
+    feedback:
+      meets: "The head stayed level or tilted down, consistent with the document's floor-focus cue (ref p22, p26)."
+      does_not_meet: "The head tilted up during the rep. The document says looking up pulls the chest, knees and hips forward and 'kills' hip drive; it wants the eyes on the floor 4-5 feet ahead (ref p23, p24, p26, p35)."
+      cannot_assess: "The face was not visible enough to estimate head tilt."
+
+  - id: bar_position_low
+    title: Bar carried just below the spine of the scapula (low-bar)
+    enabled: true
+    phase: standing
+    assessable: estimated
+    sources:
+      - page: 13
+        quote: "The bar should therefore be in the lowest secure position it can occupy on the back, right below the spine of the scapula"
+      - page: 29
+        quote: "Most people starting with this method will place the bar too high on the back, perhaps just above the scapular spine instead of just below it."
+      - page: 35
+        quote: "Bar placement: You will place the bar too high on your back. This will adversely affect your back angle and your hip drive."
+    measurement:
+      name: bar_height_vs_shoulder
+      description: "Vertical distance of the bar centre from the shoulder landmark in the standing frames, in torso lengths. Positive = bar above the shoulder landmark."
+      proxies: "MediaPipe's shoulder landmark is near the acromion, roughly level with the spine of the scapula. Depends on the bar being tracked, not estimated."
+    parameters:
+      meets_if_at_most: { value: 0.05, basis: app_assumption }
+      fails_if_above: { value: 0.12, basis: app_assumption }
+    feedback:
+      meets: "The bar sat at or below shoulder level, consistent with the low-bar position the document prefers (ref p13, p29)."
+      does_not_meet: "The bar sat above shoulder level, the high-bar position. The document says a high bar forces a more vertical back and more forward knees, making the lift more like a front squat (ref p14, p29, p35)."
+      cannot_assess: "The bar could not be tracked in the standing frames, so its position on the back cannot be judged."
+
+  - id: no_pause_at_bottom
+    title: No stop at the bottom; the rebound is used
+    enabled: true
+    phase: bottom
+    assessable: observed
+    sources:
+      - page: 32
+        quote: "don't stop at the bottom. Just go down and immediately come back up, driving your butt straight up"
+      - page: 16
+        quote: "the tightened hamstrings, adductors, glutes, and external rotators provide a slight rebound, which will look like a \"bounce\"; this is the stretch reflex"
+    measurement:
+      name: bottom_dwell_seconds
+      description: "Time the hips spend within a small band of their lowest point, in seconds."
+    parameters:
+      meets_if_at_most: { value: 0.6, basis: app_assumption, note: "the document says 'immediately'; the band and time are ours" }
+    feedback:
+      meets: "The turnaround at the bottom was immediate, using the rebound the document describes (ref p16, p32)."
+      does_not_meet: "There was a pause at the bottom. The document says not to stop there but to go down and immediately drive back up (ref p32)."
+      cannot_assess: "The bottom of this rep was not tracked well enough to time the turnaround."
+
+  # Criteria from the document that a single side-view video cannot judge.
+  # They are listed so the report can say so instead of staying silent.
+  - id: knees_out
+    title: Knees shoved out, thighs parallel to the feet
+    enabled: true
+    phase: whole_rep
+    assessable: "no"
+    sources:
+      - page: 14
+        quote: "knees shoved out so that the thighs stay parallel to the feet"
+      - page: 33
+        quote: "most of the time, if you are high, it is because your knees are not out."
+      - page: 35
+        quote: "Knee position: You will fail to shove your knees out as you start down."
+    not_assessable_reason: "Knee tracking relative to the feet is a front/rear-view judgement; from the side the far knee is hidden behind the near one."
+    feedback:
+      cannot_assess: "Knees-out cannot be judged from a side view. The document ties missed depth to knees not shoved out (ref p33, p35); film from the front to check it."
+
+  - id: stance_width
+    title: Heels about shoulder width apart
+    enabled: true
+    phase: standing
+    assessable: "no"
+    sources:
+      - page: 19
+        quote: "with the heels about shoulder width apart"
+      - page: 35
+        quote: "Stance: Your stance will be either too narrow or too wide"
+    not_assessable_reason: "Stance width is not visible from the side."
+    feedback:
+      cannot_assess: "Stance width cannot be judged from a side view (ref p19, p35)."
+
+  - id: toes_out
+    title: Toes pointed out about 30 degrees
+    enabled: true
+    phase: standing
+    assessable: "no"
+    sources:
+      - page: 19
+        quote: "the toes pointed out at about 30 degrees"
+      - page: 32
+        quote: "Most people will change the stance at this point, rotating the toes back in."
+    not_assessable_reason: "Foot angle needs a view from above or the front."
+    feedback:
+      cannot_assess: "Toe angle cannot be judged from a side view (ref p19, p32)."
+
+  - id: rack_height
+    title: Rack set at about mid-sternum height
+    enabled: true
+    phase: standing
+    assessable: "no"
+    sources:
+      - page: 26
+        quote: "Set the rack height so that the bar in the rack is at about the level of your mid-sternum."
+      - page: 35
+        quote: "Rack height: You will set the bar in the rack in a position that is too high."
+    not_assessable_reason: "The rack is usually out of frame and the unrack is not part of the repetitions."
+    feedback:
+      cannot_assess: "Rack height is not assessed from the set itself (ref p26, p35)."
+
+  - id: grip_and_elbows
+    title: Thumbs on top, straight wrists, elbows lifted to trap the bar
+    enabled: true
+    phase: standing
+    assessable: "no"
+    sources:
+      - page: 28
+        quote: "The thumbs should be placed on top of the bar so that the wrists can be held in a straight line with the forearms. The elbows should be cranked up to trap the bar between the hands and the back."
+    not_assessable_reason: "Hand and wrist detail is too small and often occluded by the plate in a side view."
+    feedback:
+      cannot_assess: "Grip and wrist position are not assessed from this video (ref p28, p29)."
+
+  - id: breath
+    title: Big breath held through the rep
+    enabled: true
+    phase: whole_rep
+    assessable: "no"
+    sources:
+      - page: 32
+        quote: "take a big breath and hold it, look down at a spot on the floor about 4-5 feet in front of you, and squat."
+    not_assessable_reason: "Breathing is not visible in video."
+    feedback:
+      cannot_assess: "Breathing cannot be judged from video (ref p32)."
+
+# Video-level requirements the analysis checks before any rule runs.
+video_requirements:
+  side_view:
+    description: "The camera must see the lifter from the side, with the torso roughly in profile."
+    check: "shoulder width in the image divided by torso length; a profile view keeps this small"
+    parameters:
+      max_shoulder_width_over_torso: { value: 0.45, basis: app_assumption }
+  landmark_confidence:
+    description: "A landmark counts as observed only above this MediaPipe visibility score; below it the value is an estimate, and below the floor the frame is unusable for that rule."
+    parameters:
+      observed_at_least: { value: 0.7, basis: app_assumption }
+      usable_at_least: { value: 0.4, basis: app_assumption }
+  minimum_reps: 1

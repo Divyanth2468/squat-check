@@ -1,0 +1,10 @@
+.venv/
+__pycache__/
+*.pyc
+data/
+models/*.task
+.env
+.DS_Store
+samples/*.mp4
+samples/*.mov
+samples/*.webm

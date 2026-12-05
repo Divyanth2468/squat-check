@@ -1,0 +1,9 @@
+fastapi
+uvicorn[standard]
+python-multipart
+mediapipe
+opencv-contrib-python-headless
+numpy
+scipy
+pyyaml
+google-genai
