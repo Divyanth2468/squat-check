@@ -8,87 +8,101 @@
 </head>
 <body>
 <header class="top">
-  <div class="wrap">
-    <h1>Squat Check</h1>
-    <p class="tagline">Upload a side-view video of your barbell squats. Every repetition is measured and checked against the reference document, rule by rule, with the evidence shown on the video.</p>
+  <div class="wrap bar">
+    <div>
+      <div class="brand">Squat Check</div>
+      <div class="tagline">Side-view barbell squat check against the reference document, rep by rep.</div>
+    </div>
+    <button id="new-video" class="ghost" hidden>↩ Check another video</button>
   </div>
 </header>
 
 <main class="wrap">
+  <!-- Upload -->
   <section id="upload-section" class="card">
-    <h2>1. Upload your set</h2>
-    <div class="columns">
-      <div>
-        <div id="dropzone" class="dropzone" tabindex="0">
-          <input type="file" id="file" accept="video/*,.mp4,.mov,.m4v,.webm,.avi,.mkv" hidden>
-          <p class="drop-title">Drop a video here or <button type="button" class="link" id="browse">choose a file</button></p>
-          <p id="file-name" class="muted"></p>
-        </div>
-        <button id="analyse" class="primary" disabled>Analyse</button>
-        <div id="samples" class="samples" hidden><span class="muted small">Or try a sample:</span></div>
-        <div id="progress" class="progress" hidden>
-          <ol class="stages">
-            <li data-stage="uploading">Uploading</li>
-            <li data-stage="transcoding">Converting</li>
-            <li data-stage="tracking">Tracking</li>
-            <li data-stage="assessing">Assessing</li>
-            <li data-stage="done">Done</li>
-          </ol>
-          <progress id="bar" value="0" max="1"></progress>
-          <p id="progress-message" class="muted"></p>
-        </div>
-        <div id="error" class="error" hidden></div>
-      </div>
-      <aside id="requirements" class="requirements">
-        <h3>What the app accepts</h3>
-        <p id="req-formats"></p>
-        <h3>How to film</h3>
-        <ul id="req-recording"></ul>
-      </aside>
+    <div class="steps">
+      <span class="step active">1 Upload</span><span class="step">2 We track and measure</span><span class="step">3 Findings on your video</span>
     </div>
+    <div id="dropzone" class="dropzone" tabindex="0">
+      <input type="file" id="file" accept="video/*,.mp4,.mov,.m4v,.webm,.avi,.mkv" hidden>
+      <div class="drop-icon">🎥</div>
+      <p class="drop-title">Drop a side-view video of one set here</p>
+      <p class="muted">or <button type="button" class="link" id="browse">choose a file</button> · <span id="req-formats"></span></p>
+      <p id="file-name" class="file-name"></p>
+    </div>
+    <div class="row upload-actions">
+      <button id="analyse" class="primary big" disabled>Analyse my squats</button>
+      <div id="samples" class="samples" hidden><span class="muted">No video handy? Try a sample:</span></div>
+    </div>
+    <details class="tips">
+      <summary>How to film for a good result</summary>
+      <ul id="req-recording"></ul>
+    </details>
+    <div id="progress" class="progress" hidden>
+      <div class="progress-head"><span class="spinner"></span><strong id="progress-title">Working…</strong></div>
+      <ol class="stages">
+        <li data-stage="uploading">Upload</li>
+        <li data-stage="transcoding">Convert</li>
+        <li data-stage="tracking">Track body &amp; bar</li>
+        <li data-stage="assessing">Assess</li>
+        <li data-stage="done">Done</li>
+      </ol>
+      <progress id="bar" value="0" max="1"></progress>
+      <p id="progress-message" class="muted small"></p>
+    </div>
+    <div id="error" class="error" hidden></div>
   </section>
 
+  <!-- Results -->
   <section id="results" hidden>
-    <section class="card">
-      <h2>2. Your result</h2>
-      <div id="headline" class="headline"></div>
-      <p id="summary-text" class="summary"></p>
-      <p class="muted small">Wording: <span id="summary-source"></span>. Verdicts are computed from the measurements, never by the language model.</p>
-      <div id="priorities"></div>
-      <div id="warnings" class="warnings"></div>
+    <section class="card scorecard">
+      <div class="score-left">
+        <h2 id="headline"></h2>
+        <p id="summary-text" class="summary"></p>
+        <div id="priorities"></div>
+        <p class="muted small">Wording: <span id="summary-source"></span>. Every verdict is computed from the measurements; the language model only phrases them.</p>
+        <div id="warnings"></div>
+      </div>
+      <div class="score-right">
+        <div class="muted small">Per repetition</div>
+        <div id="rep-cards" class="rep-cards"></div>
+      </div>
     </section>
 
-    <div class="columns results-grid">
+    <div class="results-grid">
       <section class="card video-card">
-        <h2>3. Evidence</h2>
         <div class="player">
           <video id="video" playsinline controls></video>
           <canvas id="overlay"></canvas>
         </div>
-        <div class="toggles">
-          <label><input type="checkbox" id="show-skeleton" checked> Landmarks</label>
-          <label><input type="checkbox" id="show-bar" checked> Bar path</label>
-          <label><input type="checkbox" id="show-midfoot" checked> Midfoot line</label>
-          <label><input type="checkbox" id="show-angle" checked> Back angle</label>
-        </div>
-        <div id="rep-buttons" class="rep-buttons"></div>
-        <p class="legend"><span class="dot observed"></span> observed landmark <span class="dot estimated"></span> low-confidence (estimated) <span class="dot bar"></span> bar centre, observed <span class="dot bar-est"></span> bar, estimated from the shoulder</p>
-        <p id="tracking-note" class="muted small"></p>
+        <div id="timeline" class="timeline" title="Click to jump; coloured bands are repetitions, ticks are the bottom of each"></div>
+        <div class="row rep-controls" id="rep-controls"></div>
+        <details class="overlay-options">
+          <summary>Overlay options &amp; legend</summary>
+          <div class="toggles">
+            <label><input type="checkbox" id="show-skeleton" checked> Landmarks</label>
+            <label><input type="checkbox" id="show-bar" checked> Bar path</label>
+            <label><input type="checkbox" id="show-midfoot" checked> Midfoot line</label>
+            <label><input type="checkbox" id="show-angle" checked> Back angle</label>
+          </div>
+          <p class="legend"><span class="dot observed"></span> confident landmark <span class="dot estimated"></span> low-confidence (estimated) <span class="dot bar"></span> bar centre seen <span class="dot bar-est"></span> bar placed from the shoulder <span class="dot midfoot"></span> midfoot line</p>
+          <p id="tracking-note" class="muted small"></p>
+        </details>
       </section>
 
       <section class="card findings-card">
-        <h2>4. Findings by repetition</h2>
-        <div id="rep-tabs" class="tabs"></div>
+        <div class="findings-head">
+          <h2>Findings for <span id="active-rep-label"></span></h2>
+          <div id="rep-tabs" class="tabs"></div>
+        </div>
         <div id="findings"></div>
-        <h3>Not assessable from a side view</h3>
-        <div id="not-assessable"></div>
       </section>
     </div>
 
     <section class="card">
       <details>
-        <summary><h2>5. The skill: rules taken from the document</h2></summary>
-        <p class="muted">The rules below drive the assessment. Each one cites its reference pages. Thresholds marked <em>app assumption</em> are ours, because the document gives no number there; those marked <em>document</em> come from the text. Edit the YAML and re-assess to see the effect on this video without re-running tracking.</p>
+        <summary><strong>The rules behind this check (editable)</strong></summary>
+        <p class="muted">Each rule cites its pages in the reference document. Thresholds marked <em>app assumption</em> are ours, because the document gives no number there; those marked <em>document</em> come from the text. Edit the YAML and re-assess: tracking is reused, so it takes a second.</p>
         <h3>App assumptions in use</h3>
         <ul id="assumptions"></ul>
         <textarea id="skill-text" spellcheck="false"></textarea>
@@ -101,14 +115,16 @@
     </section>
 
     <section class="card muted small">
-      <h3>What is automatic, and what is not</h3>
-      <ul>
-        <li>Body landmarks: MediaPipe Pose, per frame. Points below the confidence floor are drawn amber and reported as estimates.</li>
-        <li>Bar: the largest solid dark disc near the shoulder (the plate), followed frame to frame. Coloured bumper plates are not detected; the app then estimates the bar from the wrist and says so.</li>
-        <li>Repetitions: found from the hip trajectory. Depth, angles and distances use landmark proxies; the findings say when a proxy cannot settle a rule.</li>
-        <li>Verdicts: the rules engine. Wording: Gemini, or templates when it is unavailable. Nothing is mocked; one process does the whole flow on your upload.</li>
-      </ul>
-      <p><a id="measurements-link" href="#" target="_blank">Raw measurements (JSON)</a> · <a id="result-link" href="#" target="_blank">Raw result (JSON)</a></p>
+      <details>
+        <summary><strong>What is automatic, what is estimated, what is not checked</strong></summary>
+        <ul>
+          <li><strong>Body landmarks:</strong> MediaPipe Pose, every frame. Points below the confidence floor are drawn amber and reported as estimates.</li>
+          <li><strong>Bar:</strong> the largest solid dark disc near the shoulder (the plate), followed frame to frame. Coloured bumper plates are not detected; the app then estimates the bar from the wrist and says so.</li>
+          <li><strong>Repetitions:</strong> found from the hip trajectory. Depth, angles and distances use landmark proxies; a finding says "can't tell" when a proxy cannot settle the rule.</li>
+          <li><strong>Verdicts:</strong> the rules engine. <strong>Wording:</strong> Gemini, or templates when it is unavailable. Nothing is mocked: one process runs the whole flow on your upload.</li>
+        </ul>
+        <p><a id="measurements-link" href="#" target="_blank">Raw measurements (JSON)</a> · <a id="result-link" href="#" target="_blank">Raw result (JSON)</a></p>
+      </details>
     </section>
   </section>
 </main>

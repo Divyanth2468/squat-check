@@ -383,9 +383,12 @@ def _summary(ctx: Context, findings: list[dict], blocker: str | None) -> dict:
     elif not per_rep:
         headline = "No repetition was assessed."
     else:
+        titles = {f["rule_id"]: f["title"] for f in findings}
         fails = sorted({r for p in per_rep for r in p["failed_rules"]})
-        headline = (f"{len(per_rep)} repetition(s) assessed against {len([f for f in findings if f['rep'] == 1])} rules. "
-                    + (f"Rules not met in at least one rep: {', '.join(fails)}." if fails else "Every assessable rule was met in every rep."))
+        n_rules = len([f for f in findings if f["rep"] == per_rep[0]["rep"]])
+        reps_word = "1 repetition" if len(per_rep) == 1 else f"{len(per_rep)} repetitions"
+        headline = (f"{reps_word} checked against {n_rules} rules. "
+                    + (f"Needs work: {'; '.join(titles.get(r, r).lower() for r in fails)}." if fails else "Every rule that can be checked from the side was met in every rep."))
     return {"headline": headline, "per_rep": per_rep, "not_assessable_from_side_view": not_from_side, "text": None}
 
 
