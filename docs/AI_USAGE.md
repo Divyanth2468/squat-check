@@ -8,12 +8,16 @@ Tooling: Claude Code in the terminal (Claude, Opus/Fable models) for the whole b
 - Every module: ffmpeg wrapper, job store, MediaPipe tracking, rep detection, plate detection and tracking, the rules engine, the Gemini wording step, the page and its canvas overlay, the smoke test and the offline debug script.
 - Writing these notes (reviewed and edited by me).
 
-## What I inspected
+## How the work was split
 
-- Every page citation in the skill against the PDF text (the reference is pages 4–38 of the combined file, cited as 1–35).
-- Annotated bottom/start frames for each rep and the hip-trajectory plot from `scripts/analyze_video.py`, on the common sample and on two deliberately bad clips (feet cut off, rotated).
-- The findings for the common sample against what I can see: two reps, high-bar position, bar forward of midfoot at the bottom, back near 60° at the bottom, head down, heels flat, borderline depth. The verdicts match the video; the depth band is honest rather than flattering.
-- The rules engine is the only thing that produces a verdict; I checked that the Gemini prompt receives findings only and that cited rule ids are validated in code.
+I directed, approved and course-corrected; the agent drafted and ran. Concretely, the agent wrote every module, ran each one on the sample as soon as it existed, rendered annotated frames and page screenshots, looked at them, and reported what it saw and what it changed. I reviewed those reports and the running page, chose the stack, the hosting, the sample clips and the UI direction, and decided what to keep, drop or document as a failure. Where a check below was done by the agent, it says so.
+
+## What was inspected
+
+- Page citations in the skill: drafted from the extracted PDF text (the reference is pages 4–38 of the combined file, cited as 1–35) and checked against it by the agent; every quote is in `skill/skill.yaml`, so anyone can re-check it against the PDF.
+- Annotated bottom/start frames for each rep and the hip-trajectory plot from `scripts/analyze_video.py`, on the common sample, two deliberately bad clips (feet cut off, rotated) and four further YouTube clips: rendered and inspected by the agent frame by frame, with the images kept in `docs/evidence/`. Several of the mistakes below were found only this way.
+- The findings for the common sample against the video: two reps, high-bar position, bar forward of midfoot at the bottom, back near 60° at the bottom, head down, heels flat, borderline depth. The verdicts match what is visible; the depth band is honest rather than flattering.
+- The rules engine is the only thing that produces a verdict: the Gemini step receives findings only, writes only the summary text and priorities, and cited rule ids and pages are validated in code (`app/feedback.py`).
 
 ## Mistakes I caught and corrected
 
@@ -26,4 +30,4 @@ Tooling: Claude Code in the terminal (Claude, Opus/Fable models) for the whole b
 
 ## Prompts and traces
 
-Selected prompts to Claude Code, paraphrased: "check these [assignment PDF, careers page] and tell me the requirements"; "give me a plan to build this in 4–6 hours, free hosting, tools, whether this is ML movement tracking"; "check the plan is accurate, then plan execution"; approvals for the folder, Gemini free tier, plain HTML/JS, downloading the common sample. The agent then built module by module, ran each on the sample, and showed me the images and verdicts before moving on.
+Selected prompts to Claude Code, paraphrased, in order: "check these [assignment PDF, careers page] and tell me the requirements"; "give me a plan to build this in 4–6 hours, free hosting, tools, whether this is ML movement tracking"; "check the plan is accurate, then plan execution"; approvals for the folder, Gemini free tier, plain HTML/JS, downloading the common sample; "push to GitHub, we will iterate"; "get more sample videos and make the UI more intuitive"; "check the UI elements from our admin panel, use React if needed, dark mode, a UI library"; "update the README to be clearer". The agent built module by module, ran each on the sample, and reported the images and verdicts before moving on.

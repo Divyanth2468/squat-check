@@ -10,3 +10,4 @@ samples/*.mov
 samples/*.webm
 frontend/node_modules/
 frontend/dist/
+docs/BUILD_STORY.md

@@ -27,7 +27,16 @@ Because measurements are cached, editing the skill and re-assessing takes under 
 
 ## Time spent
 
-Approximately **[fill in — the session log shows about 1 h 15 min of building after ~30 min of reading the brief and planning]**, against the 4–6 hour box.
+About **3 h 15 min** in total, against the 4–6 hour box. The agent session's own clock covers 1 h 18 min from the first file to the last push; the rest was reading the brief and the reference, planning and correcting the plan, reviewing the agent's output, testing the page by hand and writing these notes.
+
+| Clock (5 Dec 2026) | What happened |
+|---|---|
+| before 11:35 | Read the brief and the reference PDF; plan; corrections to the plan (iPhone HEVC needs a transcode, eye gaze is estimable from head tilt, back angle has no number in the text, HF upload limits) |
+| 11:35–11:47 | venv and dependencies, FastAPI skeleton with upload/transcode/status, pose model downloaded, skill.yaml drafted from the reference, common sample downloaded |
+| 11:47–12:05 | Pose + rep detection verified on the sample; bar tracker written, found wrong (elbow), replaced; rules engine; Gemini wording with model fallback; plain-HTML page; bad clips (feet cut off, rotated); first commit and push |
+| 12:05–12:20 | Docker image: build passed, runtime failed on libEGL, fixed and verified in the container; page redesign (timeline, grouped findings) |
+| 12:20–12:46 | Four more clips: coloured plates, shorts/shirt false positives, double-bounce reps, heel-lift rule rewritten twice; React + shadcn/ui page with dark mode, rules × reps matrix, charts, detail sheet |
+| 12:46–12:54 | README rewritten for GitHub, Space front-matter moved out, `?job=<id>` result links |
 
 ## Costs
 
