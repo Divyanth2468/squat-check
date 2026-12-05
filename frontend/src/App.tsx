@@ -16,6 +16,15 @@ export default function App() {
 
   useEffect(() => () => { if (pollTimer.current) window.clearTimeout(pollTimer.current) }, [])
 
+  // A finished job can be reopened from its link (?job=<id>) while the server still holds it.
+  useEffect(() => {
+    const jobId = new URLSearchParams(window.location.search).get("job")
+    if (!jobId) return
+    Promise.all([api.measurements(jobId), api.result(jobId), api.skill()])
+      .then(([measurements, result, skill]) => { setSession({ jobId, measurements, result, skillText: skill.text }); setPhase({ kind: "done" }) })
+      .catch((err: Error) => toast.error(`Could not reopen job ${jobId}: ${err.message}`))
+  }, [])
+
   const analyse = useCallback(async (file: File) => {
     setSession(null)
     setPhase({ kind: "working", stage: "uploading", progress: 0, message: "Sending the file to the server" })
@@ -37,6 +46,7 @@ export default function App() {
           const [measurements, result, skill] = await Promise.all([api.measurements(jobId), api.result(jobId), api.skill()])
           setSession({ jobId, measurements, result, skillText: skill.text })
           setPhase({ kind: "done" })
+          window.history.replaceState(null, "", `?job=${jobId}`)
         } catch (err) { toast.error((err as Error).message); setPhase({ kind: "idle" }) }
         return
       }
@@ -45,7 +55,7 @@ export default function App() {
     poll()
   }, [])
 
-  const reset = useCallback(() => { setSession(null); setPhase({ kind: "idle" }); window.scrollTo({ top: 0, behavior: "smooth" }) }, [])
+  const reset = useCallback(() => { setSession(null); setPhase({ kind: "idle" }); window.history.replaceState(null, "", window.location.pathname); window.scrollTo({ top: 0, behavior: "smooth" }) }, [])
 
   return (
     <div className="min-h-screen bg-background text-foreground">

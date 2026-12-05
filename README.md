@@ -1,96 +1,121 @@
----
-title: Squat Check
-emoji: 🏋️
-colorFrom: blue
-colorTo: gray
-sdk: docker
-app_port: 7860
-pinned: false
----
-
 # Squat Check
 
-Upload a side-view video of barbell squats; the app tracks the body and the bar, finds each repetition, and assesses every rep against rules taken from the reference document ("The Squat", reference pages 1–35), with the evidence drawn on the video.
+Upload a side-view video of barbell squats. The app tracks the body and the bar, finds every repetition, and checks each one against the rules of the reference document ("The Squat", reference pages 1–35), showing the evidence on your video.
 
-- **Verdicts are computed in code** from measurements and the rules in [`skill/skill.yaml`](skill/skill.yaml). The language model only words the summary and is restricted to citing rules that exist.
-- **Every finding** names the rep, the rule, its reference pages, the frame/time, the measured value, whether that value was observed or estimated, and the uncertainty.
-- **What cannot be judged from a side view** (knees out, stance width, toe angle, rack height, grip, breathing) is listed as "cannot assess" with the reason, not guessed.
-- **Thresholds the document does not give** are marked `app_assumption` in the skill and shown in the interface.
+**What you get back, per rep and per rule**
 
-Submission documents: [`docs/BUILD_NOTES.md`](docs/BUILD_NOTES.md) (architecture, time, cost, trade-offs, limitations), [`docs/AI_USAGE.md`](docs/AI_USAGE.md), [`docs/EVIDENCE.md`](docs/EVIDENCE.md).
+| Field | Example |
+|---|---|
+| Rule and where it comes from | *Depth below parallel* — ref p2, p15 |
+| Verdict | Good · Needs work · Can't tell |
+| Evidence | 2.10 s, hip 0.19 foot lengths above the knee landmark, *observed* |
+| Feedback | grounded in the document's own words, with page numbers |
 
-## Run locally
+**Why the verdicts can be trusted**
 
-Requirements: Python 3.11 or 3.12, `ffmpeg` and `ffprobe` on the PATH.
+- Verdicts are computed in code from measurements and [`skill/skill.yaml`](skill/skill.yaml). Gemini only words the summary and may cite only rules that exist.
+- Every number says whether it was *observed* (confident landmarks) or *estimated* (a proxy or low-confidence point).
+- Rules a side view cannot settle (knees out, stance width, toe angle, rack height, grip, breathing) are reported as *can't tell*, with the reason.
+- Thresholds the document does not give are tagged `app_assumption` and listed in the page; the document's own numbers are tagged `document`.
+
+Submission documents: [Build notes](docs/BUILD_NOTES.md) · [How AI was used](docs/AI_USAGE.md) · [Evidence](docs/EVIDENCE.md).
+
+---
+
+## Run it
+
+Needs Python 3.11 or 3.12 and `ffmpeg`/`ffprobe` on the PATH (`brew install ffmpeg`).
 
 ```bash
+git clone https://github.com/Divyanth2468/squat-check && cd squat-check
 python3.12 -m venv .venv && .venv/bin/pip install -r requirements.txt
-scripts/download_models.sh                    # MediaPipe pose model (9 MB) into models/
-cp .env.example .env                          # add GEMINI_API_KEY for Gemini wording; optional
-.venv/bin/uvicorn app.main:app --port 8000    # open http://localhost:8000
+scripts/download_models.sh            # MediaPipe pose model (9 MB) → models/
+cp .env.example .env                  # optional: add GEMINI_API_KEY for Gemini wording
+.venv/bin/uvicorn app.main:app --port 8000
 ```
 
-Or with Docker (what Hugging Face Spaces runs):
+Open http://localhost:8000, drop a video (or put clips in `samples/` to get one-click "try a sample" buttons).
+
+With Docker (this is what Hugging Face Spaces runs):
 
 ```bash
 docker build -t squat-check . && docker run -p 7860:7860 -e GEMINI_API_KEY=... squat-check
 ```
 
-Environment variables (names only; see `.env.example`):
+### Configuration
 
-| Variable | Purpose |
-|---|---|
-| `GEMINI_API_KEY` | Google AI Studio key for the wording step. Empty = template wording. |
-| `GEMINI_MODEL` | Comma-separated model fallback chain (default `gemini-3.5-flash-lite,gemini-3.5-flash`). |
-| `DATA_DIR` | Where uploads, converted videos and results are written. |
-| `POSE_MODEL_PATH` | Path to `pose_landmarker_full.task`. |
+| Variable | Default | Purpose |
+|---|---|---|
+| `GEMINI_API_KEY` | empty | Google AI Studio key. Empty → template wording, verdicts unchanged. |
+| `GEMINI_MODEL` | `gemini-3.5-flash-lite,gemini-3.5-flash` | Comma-separated fallback chain. |
+| `DATA_DIR` | `./data` | Uploads, converted videos and results. |
+| `POSE_MODEL_PATH` | `./models/pose_landmarker_full.task` | MediaPipe model file. |
 
-Clips placed in `samples/` (not in the repository) appear as one-click "try a sample" buttons.
+Limits shown in the page: MP4/MOV/M4V/WEBM/AVI/MKV, 100 MB, 60 s, one set, filmed from the side with the whole body and the plate in frame.
 
-### Frontend
-
-The page is a React app (Vite, TypeScript, Tailwind v4, [shadcn/ui](https://ui.shadcn.com) components, dark mode by default). The built files are committed in `static/`, so running the server needs no Node. To change the page:
-
-```bash
-cd frontend && npm install
-npm run dev      # http://localhost:5173, proxies /api to the server on :8765
-npm run build    # writes ../static, which FastAPI serves
-```
+---
 
 ## How it works
 
 ```
-upload (≤100 MB, ≤60 s) ─▶ ffmpeg: H.264 MP4, ≤960 px wide, 30 fps
-   ─▶ MediaPipe Pose per frame (33 landmarks, visibility scores)
-   ─▶ side selection, scale (torso / thigh / foot length), upright + side-view checks
-   ─▶ reps from the smoothed hip trajectory (bottom = hip lowest; start/end at 15 % of travel)
-   ─▶ bar: largest isolated solid disc (dark or coloured) at shoulder height = the plate, + CSRT tracker between
-        detections; detections that stray from the usual plate-to-shoulder offset are demoted to estimates;
-        wrist estimate if the plate is never found or found too rarely (reported as such)
-   ─▶ rules engine: skill.yaml × measurements → findings per rep per rule
-   ─▶ Gemini words the summary (or templates) ─▶ page draws overlays on the video from the stored landmarks
+upload ──▶ ffmpeg: H.264 MP4, ≤960 px wide, 30 fps
+       ──▶ MediaPipe Pose on every frame (33 landmarks + visibility)
+       ──▶ pick the camera-facing side; torso / thigh / foot lengths; upright and side-view checks
+       ──▶ repetitions from the smoothed hip height (bottom = lowest point; double bounces merge)
+       ──▶ bar = largest isolated solid disc (dark or coloured plate) at shoulder height,
+            CSRT tracker between detections, wrist estimate if the plate is never found
+       ──▶ rules engine: skill.yaml × measurements → one finding per rep per rule
+       ──▶ Gemini (or templates) words the summary
+       ──▶ the page draws landmarks, plate, bar trail and midfoot line over the video
 ```
 
-Code map: `app/main.py` (API + static), `app/pipeline.py`, `app/video.py` (ffmpeg), `app/pose.py`, `app/reps.py`, `app/bar.py`, `app/analysis.py`, `app/assessment.py` (rules engine), `app/feedback.py` (Gemini), `skill/skill.yaml`, `frontend/` (React source) → `static/` (built page), `scripts/analyze_video.py` (offline tracking with debug images), `scripts/smoke_test.py`.
+Editing a rule in the page and re-assessing reuses the cached tracking, so it takes about a second.
+
+### Code map
+
+| Path | What it is |
+|---|---|
+| `app/main.py` | FastAPI routes and static serving |
+| `app/pipeline.py` | upload → tracking → assessment → wording, on one worker thread |
+| `app/video.py` | ffprobe / ffmpeg wrappers |
+| `app/pose.py` · `app/reps.py` · `app/bar.py` · `app/analysis.py` | landmarks, repetition detection, plate tracking, the measurement record |
+| `app/assessment.py` | the rules engine (one evaluator per measurement) |
+| `app/feedback.py` | Gemini wording with validation and template fallback |
+| `skill/skill.yaml` | the rules: quotes, pages, assessability, thresholds |
+| `frontend/` → `static/` | React page (source → committed build) |
+| `scripts/analyze_video.py` · `scripts/smoke_test.py` | offline tracking with debug frames; end-to-end API test |
 
 ### API
 
 | Method | Path | Purpose |
 |---|---|---|
-| `GET` | `/api/requirements` | formats, limits and filming guidance shown in the UI |
-| `POST` | `/api/upload` | multipart `file`; returns `{job_id}` |
+| `POST` | `/api/upload` | multipart `file` → `{job_id}` |
 | `GET` | `/api/jobs/{id}` | stage, progress, message, error |
 | `GET` | `/api/jobs/{id}/video` | converted MP4 |
 | `GET` | `/api/jobs/{id}/measurements` | per-frame landmarks, bar path, reps |
 | `GET` | `/api/jobs/{id}/result` | findings, summary, assumptions, warnings |
-| `POST` | `/api/jobs/{id}/reassess` | `{skill_text}`: re-run the rules engine with an edited skill; tracking is reused |
-| `GET` | `/api/skill` | the saved skill text |
+| `POST` | `/api/jobs/{id}/reassess` | `{skill_text}` → re-run the rules with an edited skill |
+| `GET` | `/api/skill` · `/api/requirements` · `/api/samples` | the saved skill; limits and filming tips; local sample clips |
 
-Jobs live in memory for the life of the process (single worker, intentionally: CPU-bound on a 2-core free tier).
+Jobs are kept in memory for the life of the process; a result can be reopened at `/?job=<id>` while the server runs.
 
-## Testing
+---
+
+## Develop
+
+**Frontend** (React 19, Vite, TypeScript, Tailwind v4, shadcn/ui; dark mode by default). The built page is committed in `static/`, so the server needs no Node; rebuild after changing `frontend/`:
 
 ```bash
-.venv/bin/python scripts/smoke_test.py samples/common_sample.mp4     # starts a server, uploads, polls, prints the result
-.venv/bin/python scripts/analyze_video.py samples/common_sample.mp4 data/debug   # tracking only, with annotated frames and a hip plot
+cd frontend && npm install
+npm run dev     # http://localhost:5173, proxies /api to the server on :8765
+npm run build   # writes ../static
 ```
+
+**Checks**
+
+```bash
+.venv/bin/python scripts/smoke_test.py samples/common_sample.mp4        # starts a server, uploads, polls, prints the result
+.venv/bin/python scripts/analyze_video.py samples/common_sample.mp4 data/debug   # tracking only: annotated frames + hip plot
+```
+
+**Deploy to Hugging Face Spaces.** A Space needs YAML front-matter at the top of its README (`sdk: docker`, `app_port: 7860`); it lives in [`deploy/README.hf.md`](deploy/README.hf.md) rather than here so GitHub does not render it as a table. `scripts/deploy_hf.sh <space-git-url>` pushes the repository with that README swapped in. Set `GEMINI_API_KEY` as a Space secret.
