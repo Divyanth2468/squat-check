@@ -19,6 +19,17 @@ Tracking: body found in 236/236 frames, left side chosen (lifter faces image-lef
 
 What I verified by eye: the landmarks sit on the joints at both bottoms; the plate circle is on the plate hub throughout and the trail is a near-vertical line that drifts forward at the bottom; the midfoot line passes through the middle of the shoe; the lifter visibly carries the bar high on the traps, so the high-bar finding is right; depth is genuinely borderline at parallel.
 
+## Further clips (YouTube, side view, kept locally in `samples/`)
+
+| Clip | Tracking | Reps | Notes |
+|---|---|---|---|
+| "Low Bar Squat (side)", 1080p, 26 s, red bumper plates, busy gym with other people | plate observed 779/779 (colour mask), side ratio 0.48 | 10 | Fast reps with partial rises between some bottoms; the merge rule keeps them separate because the hips come most of the way up. Bar forward of midfoot and high-bar position flagged on most reps; depth mixed. |
+| "High Bar Squat (side)", 1080p, 25 s, red bumper plates | plate observed 761/761, side ratio 0.27 | 7 | Deep squats; high-bar flagged as the document's low-bar rule expects; heel lift 0.16–0.29 foot lengths on several reps (borderline against the 0.15 assumption, shown as such). |
+| "Low-Bar Squat (Side View) good/bad/good/bad", 1080×1920, 17 s, **empty bar** | no plate → wrist estimate, labelled estimated | 4 | The clip's own labels alternate good/bad reps; the app flags the "bad" reps (2 and 4) for bar drift, back angle and knee travel, and passes most rules on 1 and 3. Paused reps fail "no stop at the bottom". |
+| "Back Squat Side View", 640×480, 21 s, yellow plates, lifter small (foot 30 px) | plate observed 444/617, side ratio 0.52 | 3 | Heel lift reported as "cannot assess" because the foot is too small to resolve; bar and depth rules still run. |
+
+A fifth clip (a close-up, angled back squat with plates filling the frame) is excluded: the detector mistakes the lifter's red shirt for a plate (`evidence/known_failure_shirt_as_plate.png`, and BUILD_NOTES "Known limitations").
+
 ## Unsuitable recordings
 
 1. **Feet cut off** (`samples/bad_feet_cut_off.mp4`, the sample cropped to the top 62 %): body tracked in 14/236 frames, no repetition recognised. Result: blocked with "The body was tracked in only 14 of 236 frames … keep the whole body, head to feet, in frame"; no rep findings; Gemini summary restates the reason. Image: `evidence/bad_feet_cut_off_frame0.png`.

@@ -167,8 +167,8 @@ rules:
         quote: "Assume the bottom position with knees out, toes out, and heels down."
     measurement:
       name: heel_rise
-      description: "How far the heel rises above its standing height during the rep, in foot lengths."
-      proxies: "Heel landmark against its own position in the standing frames of the same video."
+      description: "How far the heel sits above its standing height around the bottom of the rep, in foot lengths (medians over short windows, so a single mistracked frame does not count)."
+      proxies: "Heel landmark against its own position in the standing frames just before and after the rep. Needs the foot to be at least 40 px long in the video."
     parameters:
       fails_if_rise_above: { value: 0.15, basis: app_assumption }
     feedback:
@@ -336,7 +336,7 @@ video_requirements:
     description: "The camera must see the lifter from the side, with the torso roughly in profile."
     check: "shoulder width in the image divided by torso length; a profile view keeps this small"
     parameters:
-      max_shoulder_width_over_torso: { value: 0.45, basis: app_assumption }
+      max_shoulder_width_over_torso: { value: 0.6, basis: app_assumption, note: "a true profile measures 0.2-0.5; a front view about 1.0" }
   landmark_confidence:
     description: "A landmark counts as observed only above this MediaPipe visibility score; below it the value is an estimate, and below the floor the frame is unusable for that rule."
     parameters:

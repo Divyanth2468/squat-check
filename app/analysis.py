@@ -55,7 +55,7 @@ def analyze(video_path: Path, video_info: dict[str, Any], report: Callable[[floa
         "scale": {"torso_px": torso, "thigh_px": thigh, "foot_px": foot, "shoulder_width_px": shoulder_width,
                   "shoulder_width_over_torso": (shoulder_width / torso) if torso else None},
         "landmarks": {name: [_round(pt) for pt in pts] for name, pts in series.items()},
-        "bar": {"method": bar.method, "observed_frames": bar.observed_frames, "plate_radius_px": round(bar.plate_radius_px, 1),
+        "bar": {"method": bar.method, "observed_frames": bar.observed_frames, "plate_radius_px": round(bar.plate_radius_px, 1), "plate_kind": bar.plate_kind,
                 "points": [_round(pt) for pt in bar.points]},
         "hip_y_smoothed": [round(float(v), 1) for v in detection.hip_y_smoothed],
         "standing_hip_y": None if np.isnan(detection.standing_y) else round(detection.standing_y, 1),

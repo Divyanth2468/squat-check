@@ -183,18 +183,26 @@ def eval_knee_forward_of_toe(ctx: Context, rule: dict, rep: dict):
     return (MEETS if lo <= value <= hi else FAILS), value, rep["bottom_frame"], ctx.basis(band, "knee", "toe"), None
 
 
+MIN_FOOT_PX_FOR_HEEL = 40  # below this the heel landmark's jitter is a sizeable share of a foot length
+
+
 def eval_heel_rise(ctx: Context, rule: dict, rep: dict):
     heel = ctx.joints["heel"][:, 1]
     if np.isnan(heel).all() or ctx.foot <= 0:
         raise Unassessable("heel not tracked")
-    baseline = float(np.nanpercentile(heel, 50))
-    idx = list(range(rep["start_frame"], rep["end_frame"] + 1))
-    seg = heel[idx]
-    if np.isnan(seg).all():
-        raise Unassessable("heel not tracked in this rep")
-    k = int(np.nanargmin(seg))
-    value = float((baseline - seg[k]) / ctx.foot)
-    return (FAILS if value > _param(rule, "fails_if_rise_above") else MEETS), value, idx[k], ctx.basis(idx, "heel"), None
+    if ctx.foot < MIN_FOOT_PX_FOR_HEEL:
+        raise Unassessable(f"the foot is only {ctx.foot:.0f} px long in this video, too small to tell a heel lift from landmark jitter")
+    # Baseline: the heel while standing just before and after this rep; lift: the median heel height around the
+    # bottom, where a heel comes up. Medians over short windows ignore the heel landmark's occasional jumps.
+    n = len(heel)
+    around = lambda f, half: list(range(max(0, f - half), min(n, f + half + 1)))  # noqa: E731
+    standing = heel[around(rep["start_frame"], 5) + around(rep["end_frame"], 5)]
+    window = around(rep["bottom_frame"], max(2, int(round(ctx.fps * 0.15))))
+    bottom = heel[window]
+    if np.isnan(standing).sum() > len(standing) - 4 or np.isnan(bottom).sum() > len(bottom) - 4:
+        raise Unassessable("heel not tracked around this rep")
+    value = float((np.nanmedian(standing) - np.nanmedian(bottom)) / ctx.foot)
+    return (FAILS if value > _param(rule, "fails_if_rise_above") else MEETS), value, rep["bottom_frame"], ctx.basis(window, "heel"), None
 
 
 def eval_head_tilt(ctx: Context, rule: dict, rep: dict):

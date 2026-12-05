@@ -8,3 +8,5 @@ models/*.task
 samples/*.mp4
 samples/*.mov
 samples/*.webm
+frontend/node_modules/
+frontend/dist/

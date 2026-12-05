@@ -47,6 +47,16 @@ Environment variables (names only; see `.env.example`):
 
 Clips placed in `samples/` (not in the repository) appear as one-click "try a sample" buttons.
 
+### Frontend
+
+The page is a React app (Vite, TypeScript, Tailwind v4, [shadcn/ui](https://ui.shadcn.com) components, dark mode by default). The built files are committed in `static/`, so running the server needs no Node. To change the page:
+
+```bash
+cd frontend && npm install
+npm run dev      # http://localhost:5173, proxies /api to the server on :8765
+npm run build    # writes ../static, which FastAPI serves
+```
+
 ## How it works
 
 ```
@@ -54,13 +64,14 @@ upload (≤100 MB, ≤60 s) ─▶ ffmpeg: H.264 MP4, ≤960 px wide, 30 fps
    ─▶ MediaPipe Pose per frame (33 landmarks, visibility scores)
    ─▶ side selection, scale (torso / thigh / foot length), upright + side-view checks
    ─▶ reps from the smoothed hip trajectory (bottom = hip lowest; start/end at 15 % of travel)
-   ─▶ bar: largest solid dark disc near the shoulder (plate) + CSRT tracker; shoulder offset fills gaps;
-        wrist estimate if no plate is ever found (reported as such)
+   ─▶ bar: largest isolated solid disc (dark or coloured) at shoulder height = the plate, + CSRT tracker between
+        detections; detections that stray from the usual plate-to-shoulder offset are demoted to estimates;
+        wrist estimate if the plate is never found or found too rarely (reported as such)
    ─▶ rules engine: skill.yaml × measurements → findings per rep per rule
    ─▶ Gemini words the summary (or templates) ─▶ page draws overlays on the video from the stored landmarks
 ```
 
-Code map: `app/main.py` (API + static), `app/pipeline.py`, `app/video.py` (ffmpeg), `app/pose.py`, `app/reps.py`, `app/bar.py`, `app/analysis.py`, `app/assessment.py` (rules engine), `app/feedback.py` (Gemini), `skill/skill.yaml`, `static/` (plain HTML/JS), `scripts/analyze_video.py` (offline tracking with debug images), `scripts/smoke_test.py`.
+Code map: `app/main.py` (API + static), `app/pipeline.py`, `app/video.py` (ffmpeg), `app/pose.py`, `app/reps.py`, `app/bar.py`, `app/analysis.py`, `app/assessment.py` (rules engine), `app/feedback.py` (Gemini), `skill/skill.yaml`, `frontend/` (React source) → `static/` (built page), `scripts/analyze_video.py` (offline tracking with debug images), `scripts/smoke_test.py`.
 
 ### API
 
